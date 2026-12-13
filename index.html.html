@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آلة حاسبة C# — أحمد درويش</title>
+<style>
+/* ============ RESET ============ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ============ THEME ============ */
+:root {
+  --bg: #f5f4ef;
+  --bg-2: #ebe9e2;
+  --surface: #ffffff;
+  --surface-2: #f0eee7;
+  --border: #e0ddd3;
+  --border-strong: #c8c4b8;
+  --text: #1b1b18;
+  --text-2: #4a4a44;
+  --text-3: #85857b;
+  --accent: #2f6b5e;
+  --accent-2: #b8843a;
+  --accent-soft: #e4efec;
+  --code-bg: #faf9f5;
+  --kw: #8a3d6b;
+  --ty: #2f6b5e;
+  --st: #7a5c1e;
+  --cm: #8c8c82;
+  --nm: #6b4d8a;
+  --fn: #2b4f8a;
+  --shadow-sm: 0 1px 2px rgba(30,30,20,0.04);
+  --shadow-md: 0 2px 8px rgba(30,30,20,0.05), 0 8px 28px rgba(30,30,20,0.05);
+  --shadow-lg: 0 12px 40px rgba(30,30,20,0.08);
+  --font-sans: 'Segoe UI', 'Tahoma', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #111116;
+  --bg-2: #17171d;
+  --surface: #1b1b22;
+  --surface-2: #23232c;
+  --border: #2b2b35;
+  --border-strong: #3e3e4a;
+  --text: #ececef;
+  --text-2: #b3b3bb;
+  --text-3: #7a7a88;
+  --accent: #7ac9b1;
+  --accent-2: #e0b06a;
+  --accent-soft: #1d2f2a;
+  --code-bg: #16161c;
+  --kw: #d78bb8;
+  --ty: #7fd4b8;
+  --st: #d4b070;
+  --cm: #6a6a78;
+  --nm: #b39ddb;
+  --fn: #8ab4f8;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.25), 0 8px 28px rgba(0,0,0,0.2);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.35);
+}
+
+/* ============ BASE ============ */
+html { scroll-behavior: smooth; color-scheme: light dark; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  min-height: 100vh;
+  transition: background-color 0.5s ease, color 0.5s ease;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ============ AMBIENT ORBS ============ */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+  transition: opacity 0.6s ease;
+}
+
+.orb-1 {
+  width: 340px;
+  height: 340px;
+  background: var(--accent);
+  top: -140px;
+  right: -100px;
+  opacity: 0.18;
+  animation: drift1 20s ease-in-out infinite;
+}
+
+.orb-2 {
+  width: 300px;
+  height: 300px;
+  background: var(--accent-2);
+  bottom: -120px;
+  left: -80px;
+  opacity: 0.12;
+  animation: drift2 24s ease-in-out infinite;
+}
+
+html[data-theme="dark"] .orb-1 { opacity: 0.22; }
+html[data-theme="dark"] .orb-2 { opacity: 0.16; }
+
+@keyframes drift1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-40px, 30px) scale(1.1); }
+}
+
+@keyframes drift2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(50px, -30px) scale(1.08); }
+}
+
+/* ============ ANIMATIONS ============ */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes underlineGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes lineSlide {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulseDot {
+  0%, 100% { box-shadow: 0 0 0 3px var(--accent-soft); }
+  50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@keyframes floatBadge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.rise-1 { animation: riseIn 0.75s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rise-2 { animation: riseIn 0.75s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rise-3 { animation: riseIn 0.75s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rise-4 { animation: riseIn 0.75s 0.46s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ============ LAYOUT ============ */
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .wrap { padding: 1.5rem 1rem 3rem; }
+}
+
+/* ============ TOP BAR ============ */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.brand .mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+  transition: background-color 0.5s ease, transform 0.3s ease;
+  animation: floatBadge 4s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.brand:hover .mark { transform: rotate(-8deg) scale(1.05); }
+
+.brand .mark-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand .mark-text .top {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.brand .mark-text .bottom {
+  font-size: 0.68rem;
+  color: var(--text-3);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease,
+              background-color 0.5s ease, transform 0.15s ease,
+              box-shadow 0.25s ease;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.theme-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.theme-btn:hover::before { opacity: 0.05; }
+.theme-btn:active { transform: scale(0.96); }
+.theme-btn > * { position: relative; z-index: 1; }
+.theme-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* ============ HEADER ============ */
+.header {
+  padding-bottom: 2rem;
+  margin-bottom: 2rem;
+  position: relative;
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border) 0%, var(--accent) 40%, var(--border) 100%);
+  transform-origin: right;
+  animation: underlineGrow 1.4s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 0.6;
+}
+
+.header .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 0.8rem;
+  padding: 0.3rem 0.75rem;
+  background: var(--accent-soft);
+  border-radius: 100px;
+  border: 1px solid transparent;
+  transition: background-color 0.5s ease;
+}
+
+.header .eyebrow .pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+.header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 1.5rem;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.header h1 .accent-word {
+  color: var(--accent);
+  position: relative;
+  white-space: nowrap;
+}
+
+.header h1 .accent-word::after {
+  content: '';
+  position: absolute;
+  bottom: 0.05em;
+  right: 0;
+  left: 0;
+  height: 0.32em;
+  background: var(--accent-soft);
+  z-index: -1;
+  transform-origin: right;
+  animation: underlineGrow 1s 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  border-radius: 2px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  font-size: 0.82rem;
+}
+
+.meta .item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  position: relative;
+  padding-right: 0.9rem;
+  transition: transform 0.25s ease;
+}
+
+.meta .item:hover { transform: translateX(-3px); }
+
+.meta .item::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  opacity: 0.7;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.meta .item:hover::before { opacity: 1; transform: scaleY(1.15); }
+
+.meta .k {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.meta .v {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ============ SECTION HEAD ============ */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.section-head h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.section-head h2::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 1em;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.section-head .hint {
+  font-size: 0.76rem;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  padding: 0.2rem 0.65rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  transition: background-color 0.5s ease, border-color 0.5s ease;
+}
+
+/* ============ CODE CARD ============ */
+.code-card {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  transition: background-color 0.5s ease, border-color 0.5s ease,
+              box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  /* الحل الأساسي: منع البطاقة من التمدد */
+  max-width: 100%;
+  min-width: 0;
+}
+
+.code-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.code-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-strong);
+}
+
+.code-card:hover::before { opacity: 0.6; }
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  transition: background-color 0.5s ease, border-color 0.5s ease;
+  position: relative;
+  overflow: hidden;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.code-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255,255,255,0.04) 50%,
+    transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .code-bar::after {
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255,255,255,0.03) 50%,
+    transparent 100%);
+  background-size: 200% 100%;
+}
+
+.code-bar .fname {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-2);
+  position: relative;
+  z-index: 1;
+}
+
+.code-bar .fname .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  transition: background-color 0.5s ease, box-shadow 0.5s ease;
+  animation: pulseDot 2.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease,
+              background-color 0.5s ease, transform 0.15s ease,
+              box-shadow 0.2s ease;
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.copy-btn:active { transform: scale(0.94); }
+.copy-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* ============ الحل الأساسي لمشكلة الكود على الهاتف ============ */
+.code-scroll {
+  overflow-x: auto;
+  overflow-y: auto;
+  padding: 1.35rem 0;
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  /* تمرير أفقي ناعم على iOS */
+  -webkit-overflow-scrolling: touch;
+  /* منع أي عنصر داخلي من تمديد الحاوية */
+  contain: paint;
+}
+
+/* شريط تمرير أوضح على الهاتف */
+.code-scroll::-webkit-scrollbar { height: 8px; }
+.code-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+.code-scroll::-webkit-scrollbar-track { background: transparent; }
+
+pre.code {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 2;
+  direction: ltr;
+  text-align: left;
+  margin: 0;
+  padding: 0 1.5rem;
+  color: var(--text-2);
+  white-space: pre;
+  tab-size: 4;
+  /* السطر الأهم: العرض الأدنى يساوي عرض الحاوية وليس المحتوى */
+  display: inline-block;
+  min-width: 100%;
+}
+
+pre.code .ln {
+  display: inline-block;
+  width: 2.2em;
+  color: var(--text-3);
+  opacity: 0.45;
+  user-select: none;
+  text-align: right;
+  padding-right: 1.2em;
+  font-size: 0.78rem;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+pre.code .ln:hover {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.kw { color: var(--kw); transition: color 0.5s ease; }
+.ty { color: var(--ty); transition: color 0.5s ease; }
+.st { color: var(--st); transition: color 0.5s ease; }
+.cm { color: var(--cm); font-style: italic; transition: color 0.5s ease; }
+.nm { color: var(--nm); transition: color 0.5s ease; }
+.fn { color: var(--fn); transition: color 0.5s ease; }
+
+/* line-by-line reveal */
+pre.code .code-line {
+  display: block;
+  animation: lineSlide 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 0.15s ease;
+  padding: 0 0.4rem;
+  margin: 0 -0.4rem;
+  border-radius: 4px;
+  white-space: pre;
+}
+
+pre.code .code-line:hover {
+  background: var(--accent-soft);
+}
+
+pre.code .code-line:nth-child(1) { animation-delay: 0.50s; }
+pre.code .code-line:nth-child(2) { animation-delay: 0.53s; }
+pre.code .code-line:nth-child(3) { animation-delay: 0.56s; }
+pre.code .code-line:nth-child(4) { animation-delay: 0.59s; }
+pre.code .code-line:nth-child(5) { animation-delay: 0.62s; }
+pre.code .code-line:nth-child(6) { animation-delay: 0.65s; }
+pre.code .code-line:nth-child(7) { animation-delay: 0.68s; }
+pre.code .code-line:nth-child(8) { animation-delay: 0.71s; }
+pre.code .code-line:nth-child(9) { animation-delay: 0.74s; }
+pre.code .code-line:nth-child(10) { animation-delay: 0.77s; }
+pre.code .code-line:nth-child(11) { animation-delay: 0.80s; }
+pre.code .code-line:nth-child(12) { animation-delay: 0.83s; }
+pre.code .code-line:nth-child(13) { animation-delay: 0.86s; }
+pre.code .code-line:nth-child(14) { animation-delay: 0.89s; }
+pre.code .code-line:nth-child(15) { animation-delay: 0.92s; }
+pre.code .code-line:nth-child(16) { animation-delay: 0.95s; }
+pre.code .code-line:nth-child(17) { animation-delay: 0.98s; }
+pre.code .code-line:nth-child(18) { animation-delay: 1.01s; }
+pre.code .code-line:nth-child(19) { animation-delay: 1.04s; }
+pre.code .code-line:nth-child(20) { animation-delay: 1.07s; }
+pre.code .code-line:nth-child(21) { animation-delay: 1.10s; }
+pre.code .code-line:nth-child(22) { animation-delay: 1.13s; }
+pre.code .code-line:nth-child(23) { animation-delay: 1.16s; }
+pre.code .code-line:nth-child(24) { animation-delay: 1.19s; }
+pre.code .code-line:nth-child(25) { animation-delay: 1.22s; }
+pre.code .code-line:nth-child(26) { animation-delay: 1.25s; }
+pre.code .code-line:nth-child(27) { animation-delay: 1.28s; }
+pre.code .code-line:nth-child(28) { animation-delay: 1.31s; }
+pre.code .code-line:nth-child(29) { animation-delay: 1.34s; }
+pre.code .code-line:nth-child(30) { animation-delay: 1.37s; }
+pre.code .code-line:nth-child(31) { animation-delay: 1.40s; }
+pre.code .code-line:nth-child(32) { animation-delay: 1.43s; }
+pre.code .code-line:nth-child(33) { animation-delay: 1.46s; }
+pre.code .code-line:nth-child(34) { animation-delay: 1.49s; }
+pre.code .code-line:nth-child(35) { animation-delay: 1.52s; }
+pre.code .code-line:nth-child(36) { animation-delay: 1.55s; }
+pre.code .code-line:nth-child(37) { animation-delay: 1.58s; }
+pre.code .code-line:nth-child(38) { animation-delay: 1.61s; }
+pre.code .code-line:nth-child(39) { animation-delay: 1.64s; }
+pre.code .code-line:nth-child(40) { animation-delay: 1.67s; }
+pre.code .code-line:nth-child(41) { animation-delay: 1.70s; }
+
+/* ============ FOOTER ============ */
+.footer {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-3);
+  transition: border-color 0.5s ease;
+  position: relative;
+}
+
+.footer::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: 60px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  opacity: 0.6;
+}
+
+/* ============ TOAST ============ */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 0.6rem 1.3rem;
+  border-radius: 100px;
+  font-size: 0.78rem;
+  font-family: var(--font-sans);
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+  z-index: 100;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: calc(100vw - 2rem);
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast .check { color: var(--accent); font-weight: 700; }
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 640px) {
+  .wrap { padding: 1.25rem 0.9rem 2.5rem; }
+  .header h1 { font-size: 1.4rem; }
+  .meta { gap: 1rem; }
+  .meta .item { flex: 1 1 40%; padding-right: 0.7rem; }
+  .meta .v { font-size: 0.85rem; }
+  pre.code { font-size: 0.76rem; padding: 0 1rem; line-height: 1.9; }
+  pre.code .ln { width: 1.9em; padding-right: 0.8em; font-size: 0.72rem; }
+  .section-head h2 { font-size: 0.98rem; }
+  .orb-1, .orb-2 { display: none; }
+  .code-bar { padding: 0.6rem 0.9rem; }
+  .code-card:hover { transform: none; }
+}
+
+@media (max-width: 380px) {
+  pre.code { font-size: 0.72rem; padding: 0 0.8rem; }
+  .meta .item { flex: 1 1 100%; }
+  .brand .mark-text .bottom { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="wrap">
+
+  <!-- TOP BAR -->
+  <div class="topbar rise-1">
+    <div class="brand">
+      <span class="mark">C#</span>
+      <span class="mark-text">
+        <span class="top">Programming II</span>
+        <span class="bottom">Console App</span>
+      </span>
+    </div>
+    <button class="theme-btn" id="themeToggle" aria-label="تبديل الوضع">
+      <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+      <span id="themeLabel">وضع نهاري</span>
+    </button>
+  </div>
+
+  <!-- HEADER (بدون العبارة الوصفية) -->
+  <header class="header rise-2">
+    <span class="eyebrow"><span class="pip"></span> واجب</span>
+    <h1>آلة حاسبة <span class="accent-word">C#</span> — العمليات الأساسية</h1>
+    <div class="meta">
+      <div class="item"><span class="k">اسم الطالب</span><span class="v">أحمد درويش</span></div>
+      <div class="item"><span class="k">المادة</span><span class="v">برمجة 2</span></div>
+      <div class="item"><span class="k">لغة البرمجة</span><span class="v">C#</span></div>
+      <div class="item"><span class="k">اسم الأستاذ</span><span class="v">مصطفى آدم</span></div>
+    </div>
+  </header>
+
+  <!-- CODE -->
+  <section class="rise-3">
+    <div class="section-head">
+      <h2>كود البرنامج</h2>
+      <span class="hint">#Program.c</span>
+    </div>
+    <div class="code-card">
+      <div class="code-bar">
+        <span class="fname"><span class="dot"></span>Program.cs</span>
+        <button class="copy-btn" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          نسخ
+        </button>
+      </div>
+      <div class="code-scroll">
+<pre class="code" id="src"><span class="code-line"><span class="ln">01</span><span class="kw">using</span> System;
+
+<span class="ln">02</span><span class="kw">class</span> <span class="ty">Program</span>
+<span class="ln">03</span>{
+<span class="ln">04</span>    <span class="cm">// دالة الجمع</span>
+<span class="ln">05</span>    <span class="kw">static</span> <span class="ty">double</span> <span class="fn">Add</span>(<span class="ty">double</span> a, <span class="ty">double</span> b)
+<span class="ln">06</span>    {
+<span class="ln">07</span>        <span class="kw">return</span> a + b;
+<span class="ln">08</span>    }
+
+<span class="ln">09</span>    <span class="cm">// دالة الطرح</span>
+<span class="ln">10</span>    <span class="kw">static</span> <span class="ty">double</span> <span class="fn">Subtract</span>(<span class="ty">double</span> a, <span class="ty">double</span> b)
+<span class="ln">11</span>    {
+<span class="ln">12</span>        <span class="kw">return</span> a - b;
+<span class="ln">13</span>    }
+
+<span class="ln">14</span>    <span class="cm">// دالة الضرب</span>
+<span class="ln">15</span>    <span class="kw">static</span> <span class="ty">double</span> <span class="fn">Multiply</span>(<span class="ty">double</span> a, <span class="ty">double</span> b)
+<span class="ln">16</span>    {
+<span class="ln">17</span>        <span class="kw">return</span> a * b;
+<span class="ln">18</span>    }
+
+<span class="ln">19</span>    <span class="cm">// دالة القسمة مع معالجة القسمة على صفر</span>
+<span class="ln">20</span>    <span class="kw">static</span> <span class="ty">double</span> <span class="fn">Divide</span>(<span class="ty">double</span> a, <span class="ty">double</span> b)
+<span class="ln">21</span>    {
+<span class="ln">22</span>        <span class="kw">if</span> (b == <span class="nm">0</span>)
+<span class="ln">23</span>        {
+<span class="ln">24</span>            Console.WriteLine(<span class="st">"لا يمكن القسمة على صفر"</span>);
+<span class="ln">25</span>            <span class="kw">return</span> <span class="nm">0</span>;
+<span class="ln">26</span>        }
+<span class="ln">27</span>        <span class="kw">return</span> a / b;
+<span class="ln">28</span>    }
+
+<span class="ln">29</span>    <span class="cm">// الدالة الرئيسية</span>
+<span class="ln">30</span>    <span class="kw">static</span> <span class="ty">void</span> <span class="fn">Main</span>()
+<span class="ln">31</span>    {
+<span class="ln">32</span>        Console.Write(<span class="st">"العدد الأول: "</span>);
+<span class="ln">33</span>        <span class="ty">double</span> x = <span class="ty">double</span>.Parse(Console.ReadLine());
+
+<span class="ln">34</span>        Console.Write(<span class="st">"العدد الثاني: "</span>);
+<span class="ln">35</span>        <span class="ty">double</span> y = <span class="ty">double</span>.Parse(Console.ReadLine());
+
+<span class="ln">36</span>        Console.WriteLine(<span class="st">"الجمع: "</span> + <span class="fn">Add</span>(x, y));
+<span class="ln">37</span>        Console.WriteLine(<span class="st">"الطرح: "</span> + <span class="fn">Subtract</span>(x, y));
+<span class="ln">38</span>        Console.WriteLine(<span class="st">"الضرب: "</span> + <span class="fn">Multiply</span>(x, y));
+<span class="ln">39</span>        Console.WriteLine(<span class="st">"القسمة: "</span> + <span class="fn">Divide</span>(x, y));
+<span class="ln">40</span>    }
+<span class="ln">41</span>}</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <div class="footer rise-4">
+    <span>أحمد درويش — برمجة 2</span>
+    <span>C# · .NET Console</span>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"><span class="check">✓</span> تم نسخ الكود</div>
+
+<script>
+(function () {
+  // ===== THEME =====
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var label = document.getElementById('themeLabel');
+  var sun = document.getElementById('iconSun');
+  var moon = document.getElementById('iconMoon');
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      label.textContent = 'وضع ليلي';
+      sun.style.display = 'none';
+      moon.style.display = 'block';
+    } else {
+      root.removeAttribute('data-theme');
+      label.textContent = 'وضع نهاري';
+      sun.style.display = 'block';
+      moon.style.display = 'none';
+    }
+  }
+
+  var saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  btn.addEventListener('click', function () {
+    var isDark = root.getAttribute('data-theme') === 'dark';
+    var next = isDark ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem('theme', next);
+  });
+
+  // ===== COPY =====
+  var copyBtn = document.getElementById('copyBtn');
+  var toast = document.getElementById('toast');
+
+  copyBtn.addEventListener('click', function () {
+    var raw = document.getElementById('src').innerText;
+    var lines = raw.split('\n').map(function (line) {
+      return line.replace(/^\s*\d{2}\s/, '');
+    });
+    var text = lines.join('\n');
+
+    function done() {
+      toast.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(function () {
+        toast.classList.remove('show');
+      }, 1800);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
